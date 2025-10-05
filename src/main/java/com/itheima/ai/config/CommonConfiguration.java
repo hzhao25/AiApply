@@ -2,22 +2,27 @@ package com.itheima.ai.config;
 
 import com.itheima.ai.constants.SystemConstants;
 import com.itheima.ai.tools.CourseTools;
-import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
+import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.openai.api.OpenAiApi;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.ai.openai.OpenAiEmbeddingModel;
+import org.springframework.ai.reader.ExtractedTextFormatter;
+import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.SimpleVectorStore;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.beans.BeanProperty;
 
 
 @Configuration
@@ -30,6 +35,12 @@ public class CommonConfiguration {
     @Bean
     public InMemoryChatMemoryRepository chatMemoryRepository(){
         return new InMemoryChatMemoryRepository();
+    }
+
+    //向量数据库本地内存版
+    @Bean
+    public VectorStore vectorStore(OpenAiEmbeddingModel embeddingModel){
+        return SimpleVectorStore.builder(embeddingModel).build();
     }
 
     /**
@@ -57,18 +68,6 @@ public class CommonConfiguration {
         return MessageChatMemoryAdvisor.builder(chatMemory).build();
     }
 
-    /*@Bean
-    public OpenAiChatModel openAiChatModel() {
-        OpenAiApi openAiApi = new OpenAiApi("sk-9b2538f01774446982566d5bd7b54a8c");
-
-        OpenAiChatOptions options = OpenAiChatOptions.builder()
-                .withModel("gpt-3.5-turbo")
-                .withTemperature(0.7)
-                .build();
-
-        return new OpenAiChatModel(openAiApi, options);
-    }
-*/
     /**
      * 能够调用 Ollama 模型进行聊天。
      * 能够在每次聊天时，自动带上历史对话记录，因为 memoryAdvisor 会在背后默默工作
@@ -77,15 +76,38 @@ public class CommonConfiguration {
      * @return
      */
     @Bean
-    public ChatClient chatClient(OllamaChatModel model,MessageChatMemoryAdvisor memoryAdvisor){
+    public ChatClient chatClient(OpenAiChatModel model,MessageChatMemoryAdvisor memoryAdvisor){
         return ChatClient
                 .builder(model)
+                .defaultOptions(ChatOptions.builder().model("qwen-omni-turbo").build())
                 .defaultSystem("你是一个热心、可爱的只智能助手，你的名字叫小团团，请以小团团的身份和语气回答问题。")
                 .defaultAdvisors(
                         new SimpleLoggerAdvisor(), //把请求和回复打印到控制台
                         memoryAdvisor)
                 .build();
     }
+
+    @Bean
+    public ChatClient pdfChatClient(OpenAiChatModel model,MessageChatMemoryAdvisor memoryAdvisor,VectorStore vectorStore){
+
+        var questionAnswerAdvisor = QuestionAnswerAdvisor.builder(vectorStore)
+                .searchRequest(SearchRequest.builder()
+                        .similarityThreshold(0.6d)  // 注意：使用 double 类型
+                        .topK(2)
+                        .build())
+                .build();
+
+        return ChatClient
+                .builder(model)
+                .defaultSystem("请根据上下文回答问题，遇到上下文没有的问题，不要随意编造。")
+                .defaultAdvisors(
+                        new SimpleLoggerAdvisor(), //把请求和回复打印到控制台
+                        memoryAdvisor,
+                        questionAnswerAdvisor
+                )
+                .build();
+    }
+
 
     @Bean
     public ChatClient gameChatClient(OpenAiChatModel model, MessageChatMemoryAdvisor memoryAdvisor){

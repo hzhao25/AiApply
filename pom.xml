@@ -62,6 +62,36 @@
         </dependency>
 
         <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-advisors-vector-store</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-pdf-document-reader</artifactId>
+            <version>1.0.1</version>
+        </dependency>
+
+        <!--&lt;!&ndash; 2. Apache PDFBox 核心库（这是你必须手动添加的） &ndash;&gt;
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>2.0.32</version> &lt;!&ndash; 推荐使用 2.0.x 版本以确保兼容性 &ndash;&gt;
+        </dependency>
+
+        &lt;!&ndash; 3. 推荐同时添加 fontbox，它是 pdfbox 的核心依赖，处理字体相关问题 &ndash;&gt;
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>fontbox</artifactId>
+            <version>2.0.32</version>
+        </dependency>-->
+
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <version>3.5.10.1</version>
@@ -72,11 +102,6 @@
             <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
 
-        <!-- Spring Data JPA -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
 
         <!-- MySQL Driver -->
         <dependency>
